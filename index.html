@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muzik by PSTARZ — Minimalist Music Player for Android</title>
+  <meta name="description" content="Muzik by PSTARZ is an ad-free Android music player with 320kbps audio, offline storage, synced lyrics, custom playlists, and editorial share cards." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F5F5F7;
+      --surface-warm: #FAF8F5;
+      --ink: #141416;
+      --ink-secondary: #515154;
+      --muted: #86868B;
+      --accent: #FF3B30;
+      --accent-hover: #E03127;
+      --purple: #6D28D9;
+      --border: #E5E5EA;
+      --dark: #111113;
+      --dark-surface: #1C1C1F;
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+      --container: 1200px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ---------------- SKELETON SHIMMER ---------------- */
+    @keyframes skeletonPulse {
+      0% {
+        background-position: -200% 0;
+      }
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    .skeleton-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(
+        90deg,
+        #ECECEF 20%,
+        #F7F7F9 50%,
+        #ECECEF 80%
+      );
+      background-size: 200% 100%;
+      animation: skeletonPulse 1.4s ease-in-out infinite;
+      transition: opacity 0.35s ease;
+    }
+
+    .skeleton-layer.dark-skel {
+      background: linear-gradient(
+        90deg,
+        #18181B 20%,
+        #26262B 50%,
+        #18181B 80%
+      );
+      background-size: 200% 100%;
+    }
+
+    .skeleton-layer.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .optimized-screen-img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.35s var(--ease-out);
+    }
+
+    .optimized-screen-img.is-loaded {
+      opacity: 1;
+    }
+
+    /* ---------------- BRAND LOCKUP ---------------- */
+    .brand-lockup {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      user-select: none;
+    }
+
+    .brand-muzik {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: -0.055em;
+      line-height: 1;
+    }
+
+    .brand-by {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    /* ---------------- NAVBAR ---------------- */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 20px;
+      border-radius: var(--radius-pill);
+      transition: transform 0.2s var(--ease-out), background-color 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: #2A2A2E;
+      transform: translateY(-1px);
+    }
+
+    .btn-accent {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 15px 28px;
+      border-radius: var(--radius-pill);
+      transition: transform 0.25s var(--ease-out), background-color 0.2s ease, box-shadow 0.25s ease;
+      box-shadow: 0 10px 26px rgba(255, 59, 48, 0.22);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(255, 59, 48, 0.28);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 15px 26px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      transition: background-color 0.2s ease, transform 0.2s var(--ease-out);
+    }
+
+    .btn-ghost:hover {
+      background: #ECECEF;
+      transform: translateY(-1px);
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 44px;
+      height: 44px;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+    }
+
+    .mobile-drawer {
+      display: none;
+      position: fixed;
+      inset: 68px 0 0 0;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(20px);
+      z-index: 99;
+      padding: 28px 24px;
+      flex-direction: column;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+    }
+
+    .mobile-drawer.open {
+      display: flex;
+    }
+
+    .mobile-drawer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mobile-drawer-links a {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ---------------- EDITORIAL SECTION LABELS ---------------- */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .section-title {
+      font-size: clamp(32px, 4.4vw, 52px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.06;
+      color: var(--ink);
+    }
+
+    .section-subtitle {
+      font-size: clamp(15.5px, 1.45vw, 17.5px);
+      color: var(--ink-secondary);
+      max-width: 580px;
+      margin-top: 14px;
+      line-height: 1.62;
+    }
+
+    /* ---------------- HERO SECTION ---------------- */
+    .hero {
+      padding: 68px 0 92px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 56px;
+      align-items: center;
+    }
+
+    .hero-title {
+      font-size: clamp(42px, 6.2vw, 76px);
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      margin-bottom: 22px;
+    }
+
+    .hero-title span {
+      color: var(--accent);
+    }
+
+    .hero-lead {
+      font-size: clamp(16.5px, 1.55vw, 19.5px);
+      color: var(--ink-secondary);
+      max-width: 520px;
+      margin-bottom: 32px;
+      line-height: 1.58;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 38px;
+    }
+
+    .hero-specs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding-top: 26px;
+      border-top: 1px solid var(--border);
+      max-width: 520px;
+    }
+
+    .spec-item strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .spec-item span {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ---------------- PHONE SHOWCASE MOCKUP ---------------- */
+    .hero-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .phone-frame {
+      width: 304px;
+      height: 616px;
+      background: #141416;
+      border-radius: 44px;
+      padding: 11px;
+      box-shadow:
+        0 32px 70px rgba(20, 20, 22, 0.16),
+        0 4px 16px rgba(20, 20, 22, 0.08);
+      position: relative;
+    }
+
+    .phone-notch {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 84px;
+      height: 22px;
+      background: #141416;
+      border-radius: 999px;
+      z-index: 10;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: #FFFFFF;
+      border-radius: 34px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-screen-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+
+    .hero-screen-slide.active {
+      display: block;
+    }
+
+    .screen-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+    }
+
+    .screen-tab {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      transition: all 0.2s ease;
+    }
+
+    .screen-tab.active {
+      background: #FFFFFF;
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    /* ---------------- VISUAL SCREENSHOT GALLERY ---------------- */
+    .screenshots-section {
+      padding: 104px 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 52px;
+      flex-wrap: wrap;
+    }
+
+    .shots-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .shot-card.stagger-down {
+      margin-top: 28px;
+    }
+
+    .shot-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out), border-color 0.25s ease;
+    }
+
+    .shot-card:hover {
+      transform: translateY(-6px);
+      border-color: #C7C7CC;
+      box-shadow: 0 22px 44px rgba(20, 20, 22, 0.08);
+    }
+
+    .shot-viewport {
+      width: 100%;
+      aspect-ratio: 9 / 19.5;
+      background: #F5F5F7;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .shot-index-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 4;
+      background: rgba(20, 20, 22, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .shot-meta {
+      padding: 2px 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .shot-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shot-meta h3 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .shot-accent-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .shot-meta p {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    /* ---------------- 8-CARD AUTO CAROUSEL (UNTOUCHED) ---------------- */
+    .cards-showcase {
+      padding: 104px 0;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .marquee-wrapper {
+      margin-top: 48px;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      padding: 16px 0 28px;
+    }
+
+    .marquee-wrapper::before,
+    .marquee-wrapper::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 80px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .marquee-wrapper::before {
+      left: 0;
+      background: linear-gradient(90deg, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .marquee-wrapper::after {
+      right: 0;
+      background: linear-gradient(270deg, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 24px;
+      width: max-content;
+      animation: scrollCards 36s linear infinite;
+    }
+
+    .marquee-wrapper:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes scrollCards {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    .muzik-share-card {
+      width: 248px;
+      height: 344px;
+      border-radius: 0px;
+      border: 1px solid var(--border);
+      padding: 14px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.08);
+      transition: transform 0.3s var(--ease-out);
+    }
+
+    .muzik-share-card:hover {
+      transform: translateY(-6px);
+    }
+
+    .muzik-share-card.theme-white {
+      background: #FFFFFF;
+      color: #141414;
+      border-color: #E6E6E8;
+    }
+
+    .muzik-share-card.theme-cream {
+      background: #F4EFE6;
+      color: #1C1917;
+      border-color: #DED6C8;
+    }
+
+    .muzik-share-card.theme-dark {
+      background: #111113;
+      color: #F5F5F7;
+      border-color: #262629;
+    }
+
+    .muzik-share-card.theme-red {
+      background: #FF3B30;
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .sc-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      opacity: 0.65;
+    }
+
+    .sc-art {
+      width: 214px;
+      height: 214px;
+      border-radius: 0px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sc-meta h4 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sc-meta p {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sc-footer {
+      border-top: 1px solid currentColor;
+      border-top-color: rgba(128, 128, 128, 0.22);
+      padding-top: 8px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .sc-brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+    }
+
+    .sc-brand strong {
+      font-size: 12px;
+      font-weight: 900;
+      color: #FF3B30;
+      letter-spacing: -0.05em;
+    }
+
+    .theme-red .sc-brand strong {
+      color: #FFFFFF;
+    }
+
+    .sc-brand span {
+      font-size: 7.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .theme-red .sc-brand span {
+      color: #141414;
+    }
+
+    .sc-spec {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7px;
+      letter-spacing: 0.1em;
+      opacity: 0.65;
+    }
+
+    /* ---------------- FEATURES BENTO GRID ---------------- */
+    .features-section {
+      padding: 104px 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 52px;
+    }
+
+    .bento-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .bento-card.dark-card {
+      background: var(--dark);
+      color: #FFFFFF;
+      border-color: #242428;
+    }
+
+    .bento-card.dark-card p {
+      color: #A1A1A6;
+    }
+
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-4 { grid-column: span 4; }
+
+    .feature-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .bento-card h3 {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-top: 10px;
+    }
+
+    .bento-card p {
+      font-size: 15px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+      margin-top: 10px;
+    }
+
+    .feature-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .feature-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .dark-card .feature-tag {
+      background: var(--dark-surface);
+      color: #F5F5F7;
+    }
+
+    /* ---------------- QUICK Q&A SECTION ---------------- */
+    .qa-section {
+      padding: 104px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .qa-layout {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 56px;
+      align-items: start;
+    }
+
+    .qa-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .qa-item {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .qa-item.open {
+      border-color: #C7C7CC;
+      box-shadow: 0 12px 28px rgba(20, 20, 22, 0.04);
+    }
+
+    .qa-trigger {
+      width: 100%;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .qa-question-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .purple-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--purple);
+      flex-shrink: 0;
+    }
+
+    .qa-question {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .qa-icon {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1;
+      flex-shrink: 0;
+      transition: transform 0.25s var(--ease-out);
+    }
+
+    .qa-item.open .qa-icon {
+      transform: rotate(45deg);
+      color: var(--ink);
+    }
+
+    .qa-panel {
+      display: none;
+      padding: 0 22px 20px 44px;
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      line-height: 1.65;
+    }
+
+    .qa-item.open .qa-panel {
+      display: block;
+    }
+
+    .purple-badge {
+      display: inline-block;
+      background: #F3E8FF;
+      color: var(--purple);
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    /* ---------------- DOWNLOAD & FULL PLAY PROTECT CARD ---------------- */
+    .download-section {
+      padding: 104px 0;
+      background: var(--surface-warm);
+    }
+
+    .download-box {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 52px;
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 44px;
+      align-items: start;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.04);
+    }
+
+    .download-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .safety-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Uncropped Play Protect card frame matching screenshot aspect */
+    .proof-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .proof-media-full {
+      position: relative;
+      width: 100%;
+      min-height: 190px;
+      background: #F8F8FA;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .proof-img-full {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: auto;
+      max-height: 360px;
+      object-fit: contain;
+      opacity: 0;
+      transition: opacity 0.35s var(--ease-out);
+    }
+
+    .proof-img-full.is-loaded {
+      opacity: 1;
+    }
+
+    .proof-caption {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .proof-caption strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .proof-caption span {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .proof-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: #ECFDF3;
+      color: #15803D;
+      white-space: nowrap;
+    }
+
+    .notice-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+    }
+
+    .notice-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .notice-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .notice-card p {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      line-height: 1.65;
+      margin-bottom: 12px;
+    }
+
+    .notice-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .notice-steps {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 14px 16px;
+      background: #FFFFFF;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .notice-steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .notice-steps li span {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ---------------- FOOTER ---------------- */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      background: var(--bg);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ---------------- RESPONSIVE BREAKPOINTS ---------------- */
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .qa-layout {
+        grid-template-columns: 1fr;
+        gap: 44px;
+      }
+
+      .hero-content {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .hero-cta-row {
+        justify-content: center;
+      }
+
+      .shots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .shot-card.stagger-down {
+        margin-top: 0;
+      }
+
+      .span-7, .span-5, .span-4 {
+        grid-column: span 6;
+      }
+
+      .download-box {
+        grid-template-columns: 1fr;
+        padding: 36px 28px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links,
+      .nav-actions .btn-primary {
+        display: none;
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+      }
+
+      .hero {
+        padding: 48px 0 72px;
+      }
+
+      .screenshots-section,
+      .cards-showcase,
+      .features-section,
+      .qa-section,
+      .download-section {
+        padding: 72px 0;
+      }
+
+      .span-7, .span-5, .span-4 {
+        grid-column: span 12;
+      }
+
+      .marquee-wrapper::before,
+      .marquee-wrapper::after {
+        width: 32px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .shots-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-specs {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .phone-frame {
+        width: 282px;
+        height: 572px;
+      }
+
+      .download-box {
+        padding: 26px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand-lockup" aria-label="Muzik by PSTARZ Home">
+        <span class="brand-muzik">Muzik</span>
+        <span class="brand-by">by PSTARZ</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#screens">Screens</a>
+        <a href="#share-cards">Share Cards</a>
+        <a href="#features">Features</a>
+        <a href="#faq">Quick Q&amp;A</a>
+        <a href="#download">Download</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#download" class="btn-primary">Get Android APK</a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Open navigation menu" aria-expanded="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="7" x2="21" y2="7"></line>
+            <line x1="3" y1="17" x2="21" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE DRAWER -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="mobile-drawer-links">
+      <a href="#screens" class="drawer-link">Screens</a>
+      <a href="#share-cards" class="drawer-link">Share Cards</a>
+      <a href="#features" class="drawer-link">Features</a>
+      <a href="#faq" class="drawer-link">Quick Q&amp;A</a>
+      <a href="#download" class="drawer-link">Download</a>
+    </div>
+    <a href="#download" class="btn-accent drawer-link" style="width: 100%;">Download Android APK</a>
+  </div>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="eyebrow hero-anim">
+          <span class="eyebrow-dot"></span>
+          ANDROID MUSIC PLAYER · V1.0.1
+        </div>
+        <h1 class="hero-title hero-anim">
+          Music, stripped to <span>pure sound</span> and craft.
+        </h1>
+        <p class="hero-lead hero-anim">
+          No banner ads. No noisy feeds. Play 320kbps tracks, save songs to your offline vault, follow synced lyrics, and share clean editorial cards on your stories.
+        </p>
+        <div class="hero-cta-row hero-anim">
+          <a href="#download" class="btn-accent">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download for Android
+          </a>
+          <a href="#screens" class="btn-ghost">See Screenshots</a>
+        </div>
+
+        <div class="hero-specs hero-anim">
+          <div class="spec-item">
+            <strong>32.4 MB</strong>
+            <span>Compact APK Size</span>
+          </div>
+          <div class="spec-item">
+            <strong>0 Ads</strong>
+            <span>Clean Playback</span>
+          </div>
+          <div class="spec-item">
+            <strong>Offline</strong>
+            <span>Local Vault</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE PHONE PREVIEW WITH REAL SCREENSHOTS + SKELETON -->
+      <div class="hero-stage hero-anim">
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+
+            <div class="hero-screen-slide active" data-screen="home">
+              <div class="skeleton-layer"></div>
+              <img
+                src="assets/screen-home.png"
+                alt="Muzik Home Screen"
+                class="optimized-screen-img"
+                decoding="async"
+                fetchpriority="high"
+              />
+            </div>
+
+            <div class="hero-screen-slide" data-screen="player">
+              <div class="skeleton-layer"></div>
+              <img
+                src="assets/screen-player.png"
+                alt="Muzik Full Player"
+                class="optimized-screen-img"
+                decoding="async"
+              />
+            </div>
+
+            <div class="hero-screen-slide" data-screen="lyrics">
+              <div class="skeleton-layer dark-skel"></div>
+              <img
+                src="assets/screen-lyrics.png"
+                alt="Muzik Synced Lyrics"
+                class="optimized-screen-img"
+                decoding="async"
+              />
+            </div>
+
+            <div class="hero-screen-slide" data-screen="offline">
+              <div class="skeleton-layer"></div>
+              <img
+                src="assets/screen-offline.png"
+                alt="Muzik Offline Vault"
+                class="optimized-screen-img"
+                decoding="async"
+              />
+            </div>
+
+          </div>
+        </div>
+
+        <div class="screen-switcher" role="tablist" aria-label="App screen previews">
+          <button class="screen-tab active" data-target="home">Home</button>
+          <button class="screen-tab" data-target="player">Player</button>
+          <button class="screen-tab" data-target="lyrics">Lyrics</button>
+          <button class="screen-tab" data-target="offline">Offline</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISUAL SCREENSHOT SHOWCASE -->
+  <section class="screenshots-section" id="screens">
+    <div class="container">
+      <div class="section-header-row reveal-up">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>APP SCREENSHOTS</div>
+          <h2 class="section-title">Clear layout.<br />Everyday usability.</h2>
+        </div>
+        <p class="section-subtitle" style="margin-top: 0;">
+          Four core views from the app—home discovery, focused player, synced lyrics, and offline storage.
+        </p>
+      </div>
+
+      <div class="shots-grid">
+        <article class="shot-card reveal-up">
+          <div class="shot-viewport">
+            <span class="shot-index-pill">01 · HOME</span>
+            <div class="skeleton-layer"></div>
+            <img
+              src="assets/screen-home.png"
+              alt="Muzik Home Screen screenshot"
+              class="optimized-screen-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="shot-meta">
+            <div class="shot-title-row">
+              <h3>Home &amp; Top 10</h3>
+              <span class="shot-accent-dot"></span>
+            </div>
+            <p>Recent listens, trending tracks, Top 10 artists, and audio files stored on your phone.</p>
+          </div>
+        </article>
+
+        <article class="shot-card stagger-down reveal-up">
+          <div class="shot-viewport">
+            <span class="shot-index-pill">02 · PLAYER</span>
+            <div class="skeleton-layer"></div>
+            <img
+              src="assets/screen-player.png"
+              alt="Muzik Full Player screenshot"
+              class="optimized-screen-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="shot-meta">
+            <div class="shot-title-row">
+              <h3>Now Playing</h3>
+              <span class="shot-accent-dot"></span>
+            </div>
+            <p>Square cover art, lock-screen media controls, artist pages, and a compact mini-player bar.</p>
+          </div>
+        </article>
+
+        <article class="shot-card reveal-up">
+          <div class="shot-viewport" style="background:#141416;">
+            <span class="shot-index-pill">03 · LYRICS</span>
+            <div class="skeleton-layer dark-skel"></div>
+            <img
+              src="assets/screen-lyrics.png"
+              alt="Muzik Synced Lyrics screenshot"
+              class="optimized-screen-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="shot-meta">
+            <div class="shot-title-row">
+              <h3>Synced Lyrics</h3>
+              <span class="shot-accent-dot"></span>
+            </div>
+            <p>Line-by-line lyrics synced with playback time—tap any line to jump to that part of the track.</p>
+          </div>
+        </article>
+
+        <article class="shot-card stagger-down reveal-up">
+          <div class="shot-viewport">
+            <span class="shot-index-pill">04 · OFFLINE</span>
+            <div class="skeleton-layer"></div>
+            <img
+              src="assets/screen-offline.png"
+              alt="Muzik Offline Vault screenshot"
+              class="optimized-screen-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="shot-meta">
+            <div class="shot-title-row">
+              <h3>Offline Vault</h3>
+              <span class="shot-accent-dot"></span>
+            </div>
+            <p>Saved songs and cover art stored locally for offline listening, plus playlists with drag reorder.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8-CARD AUTO CAROUSEL SLIDER (UNTOUCHED) -->
+  <section class="cards-showcase" id="share-cards">
+    <div class="container reveal-up">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>SOCIAL STORY CARDS</div>
+      <h2 class="section-title">Share music like a vinyl print.<br />Make your story aesthetic.</h2>
+      <p class="section-subtitle">
+        Hold any song title for 1.5 seconds or tap Share to render an 840×1140 high-resolution sharp editorial card in four paper stocks—ready for Instagram Stories, WhatsApp Status, or your gallery.
+      </p>
+    </div>
+
+    <div class="marquee-wrapper" aria-label="Auto-scrolling showcase of 8 Muzik share cards">
+      <div class="marquee-track" id="cardMarquee">
+        <!-- CARD 1 -->
+        <div class="muzik-share-card theme-white">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 014</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #FF3B30 0%, #1C1917 100%);"></div>
+          <div class="sc-meta"><h4>Bewajah</h4><p>ABDUL HANNAN</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- CARD 2 -->
+        <div class="muzik-share-card theme-cream">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 027</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #D97706 0%, #78350F 100%);"></div>
+          <div class="sc-meta"><h4>Husn</h4><p>ANUV JAIN</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- CARD 3 -->
+        <div class="muzik-share-card theme-dark">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 042</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #3B82F6 0%, #09090B 100%);"></div>
+          <div class="sc-meta"><h4>Shikayat</h4><p>AUR</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- CARD 4 -->
+        <div class="muzik-share-card theme-red">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 059</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #141416 0%, #3F3F46 100%);"></div>
+          <div class="sc-meta"><h4>Bikhra</h4><p>ROVALIO &amp; ABDUL HANNAN</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- CARD 5 -->
+        <div class="muzik-share-card theme-white">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 063</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #059669 0%, #064E3B 100%);"></div>
+          <div class="sc-meta"><h4>Jhol</h4><p>MAANU &amp; ANURAL KHALID</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- CARD 6 -->
+        <div class="muzik-share-card theme-dark">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 078</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #E11D48 0%, #1E1B4B 100%);"></div>
+          <div class="sc-meta"><h4>Downers At Dusk</h4><p>TALHA ANJUM</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- CARD 7 -->
+        <div class="muzik-share-card theme-cream">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 084</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #4F46E5 0%, #1E293B 100%);"></div>
+          <div class="sc-meta"><h4>Co2</h4><p>PRATEEK KUHAD</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- CARD 8 -->
+        <div class="muzik-share-card theme-white">
+          <div class="sc-top"><span>NOW SPINNING</span><span>NO. 091</span></div>
+          <div class="sc-art" style="background: linear-gradient(135deg, #EA580C 0%, #18181B 100%);"></div>
+          <div class="sc-meta"><h4>Tu Hai Kahan</h4><p>AUR</p></div>
+          <div class="sc-footer">
+            <div class="sc-brand"><strong>Muzik</strong><span>by PSTARZ</span></div>
+            <span class="sc-spec">STEREO · HI-FI</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALL APP FEATURES (BENTO GRID) -->
+  <section class="features-section" id="features">
+    <div class="container">
+      <div class="reveal-up">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>WHAT YOU GET</div>
+        <h2 class="section-title">Everything needed to listen.<br />Nothing in the way.</h2>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card dark-card span-7 reveal-up">
+          <div>
+            <span class="feature-badge">01 · AUDIO</span>
+            <h3>320kbps Playback &amp; Lock-Screen Control</h3>
+            <p>
+              Background audio with lock-screen controls, queue management, and playback that stops cleanly when you close the app.
+            </p>
+          </div>
+          <div class="feature-tags">
+            <span class="feature-tag">320kbps Audio</span>
+            <span class="feature-tag">Lock-Screen Controls</span>
+            <span class="feature-tag">Mini Player Bar</span>
+            <span class="feature-tag">Clean App-Close Stop</span>
+          </div>
+        </div>
+
+        <div class="bento-card span-5 reveal-up">
+          <div>
+            <span class="feature-badge">02 · OFFLINE</span>
+            <h3>Listen Without Internet</h3>
+            <p>
+              Save tracks and cover art locally so your library stays available even when mobile data or Wi-Fi is off.
+            </p>
+          </div>
+          <div class="feature-tags">
+            <span class="feature-tag">Local Storage</span>
+            <span class="feature-tag">Saved Artwork</span>
+            <span class="feature-tag">Instant Open</span>
+          </div>
+        </div>
+
+        <div class="bento-card span-4 reveal-up">
+          <div>
+            <span class="feature-badge">03 · LYRICS</span>
+            <h3>Tap-to-Seek Lyrics</h3>
+            <p>
+              Synced lyrics move with the song and let you jump to any verse with a single tap.
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card span-4 reveal-up">
+          <div>
+            <span class="feature-badge">04 · LIBRARY</span>
+            <h3>Artists, Search &amp; Local Files</h3>
+            <p>
+              Browse Top 10 artists, search tracks fast, or play audio files already saved on your device.
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card span-4 reveal-up">
+          <div>
+            <span class="feature-badge">05 · PLAYLISTS</span>
+            <h3>Drag-to-Reorder Playlists</h3>
+            <p>
+              Create custom playlists from any song menu and arrange track order smoothly.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUICK Q&A SECTION -->
+  <section class="qa-section" id="faq">
+    <div class="container qa-layout">
+      <div class="reveal-up">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>QUICK ANSWERS</div>
+        <h2 class="section-title">How things work inside Muzik.</h2>
+        <p class="section-subtitle">
+          Short answers to the most common questions about offline songs, sharing cards, and listening on your phone.
+        </p>
+      </div>
+
+      <div class="qa-list reveal-up">
+        <div class="qa-item open">
+          <button class="qa-trigger" aria-expanded="true">
+            <div class="qa-question-wrap">
+              <span class="purple-dot"></span>
+              <span class="qa-question">Where do I see my offline downloaded songs?</span>
+            </div>
+            <span class="qa-icon">+</span>
+          </button>
+          <div class="qa-panel">
+            Tap the <span class="purple-badge">purple app logo icon</span> in the app—it takes you directly to your offline downloaded songs so you can play them anytime without internet.
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <button class="qa-trigger" aria-expanded="false">
+            <div class="qa-question-wrap">
+              <span class="purple-dot"></span>
+              <span class="qa-question">How do I create and share a song card?</span>
+            </div>
+            <span class="qa-icon">+</span>
+          </button>
+          <div class="qa-panel">
+            Open any track or press and hold a song title for about 1.5 seconds, pick one of the four card styles (Gallery, Archival, Obsidian, or Muzik Red), toggle lyrics if available, and save or share to Instagram Story or WhatsApp.
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <button class="qa-trigger" aria-expanded="false">
+            <div class="qa-question-wrap">
+              <span class="purple-dot"></span>
+              <span class="qa-question">Can I play audio files already saved on my phone?</span>
+            </div>
+            <span class="qa-icon">+</span>
+          </button>
+          <div class="qa-panel">
+            Yes. Muzik includes a section for audio files stored on your device alongside your saved offline tracks and custom playlists.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD SECTION WITH FULL PLAY PROTECT CARD & CLEAR SIDELOAD NOTE -->
+  <section class="download-section" id="download">
+    <div class="container">
+      <div class="download-box reveal-up">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>ANDROID APK · V1.0.1</div>
+          <h2 class="section-title" style="font-size: clamp(30px, 3.8vw, 44px);">
+            Download Muzik
+          </h2>
+          <p class="section-subtitle" style="margin-top: 14px;">
+            Free Android APK from PSTARZ. No account required and no ads inside the app.
+          </p>
+
+          <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px;">
+            <a
+              href="https://github.com/pstarz17/muzik-releases/releases/download/v1.0.1/muzik-by-pstarz-v1.0.1.apk"
+              class="btn-accent"
+              rel="noopener noreferrer"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download APK (32.4 MB)
+            </a>
+          </div>
+
+          <div class="download-meta-row">
+            <span>ANDROID 8.0+</span>
+            <span>·</span>
+            <span>32.4 MB</span>
+            <span>·</span>
+            <span>FREE</span>
+          </div>
+        </div>
+
+        <!-- FULL UNCROPPED PLAY PROTECT CARD + TRANSPARENT SIDELOAD NOTE -->
+        <div class="safety-stack">
+          <div class="proof-card">
+            <div class="proof-media-full">
+              <div class="skeleton-layer"></div>
+              <img
+                src="assets/safe.jpg"
+                alt="Google Play Protect screen showing Muzik with checkmark and You can continue to install it"
+                class="proof-img-full"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <div class="proof-caption">
+              <div>
+                <strong>Google Play Protect Check</strong>
+                <span>Full scan screen showing Muzik ready to install safely</span>
+              </div>
+              <span class="proof-pill">SAFE</span>
+            </div>
+          </div>
+
+          <aside class="notice-card" aria-label="Android APK download information">
+            <div class="notice-header">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#FF3B30" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <h3>Why your browser shows a warning</h3>
+            </div>
+
+            <p>
+              Android browsers show a standard warning on almost any APK downloaded outside the Play Store. That prompt comes from installing an independent APK file—not from a virus in the app. After install, Android checks the app and marks it safe.
+            </p>
+
+            <ul class="notice-steps">
+              <li><span>1.</span> Tap <strong>Download anyway</strong> in your browser to save the APK.</li>
+              <li><span>2.</span> Allow install from your browser if Android asks, then install.</li>
+              <li><span>3.</span> If you still feel unsure about installing APKs outside the Play Store, feel free to skip it.</li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="brand-lockup">
+        <span class="brand-muzik" style="font-size: 18px;">Muzik</span>
+        <span class="brand-by" style="font-size: 10px;">by PSTARZ</span>
+      </div>
+      <p class="footer-note">Muzik by PSTARZ · Android Release</p>
+    </div>
+  </footer>
+
+  <!-- GSAP + SCROLLTRIGGER -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <script>
+    // 1. Mobile Navigation Drawer
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    const drawerLinks = document.querySelectorAll('.drawer-link');
+
+    function toggleDrawer(forceState) {
+      const isOpen = typeof forceState === 'boolean'
+        ? forceState
+        : !mobileDrawer.classList.contains('open');
+
+      mobileDrawer.classList.toggle('open', isOpen);
+      mobileDrawer.setAttribute('aria-hidden', String(!isOpen));
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      document.body.style.overflow = isOpen ? 'hidden' : '';
+    }
+
+    menuToggle.addEventListener('click', () => toggleDrawer());
+    drawerLinks.forEach((link) => {
+      link.addEventListener('click', () => toggleDrawer(false));
+    });
+
+    // 2. Optimized Image Skeleton Reveal (Phone Screens + Full Play Protect Card)
+    document.querySelectorAll('.optimized-screen-img, .proof-img-full').forEach((img) => {
+      const revealImage = () => {
+        img.classList.add('is-loaded');
+        const skel = img.parentElement && img.parentElement.querySelector('.skeleton-layer');
+        if (skel) skel.classList.add('is-hidden');
+      };
+
+      if (img.complete && img.naturalWidth > 0) {
+        revealImage();
+      } else {
+        img.addEventListener('load', revealImage, { once: true });
+        img.addEventListener('error', () => {
+          const skel = img.parentElement && img.parentElement.querySelector('.skeleton-layer');
+          if (skel) skel.style.animation = 'none';
+        }, { once: true });
+      }
+    });
+
+    // 3. Interactive Hero Phone Screen Switcher
+    const screenTabs = document.querySelectorAll('.screen-tab');
+    const heroSlides = document.querySelectorAll('.hero-screen-slide');
+
+    screenTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-target');
+        screenTabs.forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        heroSlides.forEach((slide) => {
+          slide.classList.toggle('active', slide.getAttribute('data-screen') === target);
+        });
+      });
+    });
+
+    // 4. Quick Q&A Accordion
+    document.querySelectorAll('.qa-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.qa-item');
+        const willOpen = !item.classList.contains('open');
+        item.classList.toggle('open', willOpen);
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+    });
+
+    // 5. Duplicate 8 Share Cards for Seamless Infinite Auto-Carousel (Untouched)
+    const marqueeTrack = document.getElementById('cardMarquee');
+    if (marqueeTrack) {
+      marqueeTrack.innerHTML += marqueeTrack.innerHTML;
+    }
+
+    // 6. GSAP Entrance & ScrollTrigger Animations
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof gsap === 'undefined') return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      gsap.from('.hero-anim', {
+        y: 26,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.1,
+        ease: 'power3.out',
+        clearProps: 'transform'
+      });
+
+      gsap.utils.toArray('.reveal-up').forEach((el) => {
+        gsap.from(el, {
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 86%',
+            once: true
+          },
+          y: 30,
+          opacity: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+          clearProps: 'transform'
+        });
+      });
+    });
+  </script>
+</body>
+</html>
